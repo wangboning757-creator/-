@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>锐评知名作家</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #fafafa;
+      color: #333;
+      line-height: 1.6;
+    }
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+    .rating-table {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      border-collapse: collapse;
+    }
+    .tier-label {
+      width: 100px;
+      padding: 12px 8px;
+      text-align: center;
+      font-weight: bold;
+      color: white;
+      vertical-align: top;
+      border-top-left-radius: 8px;
+      border-bottom-left-radius: 8px;
+    }
+    .tier-row:nth-child(1) .tier-label { background-color: #8e44ad; } /* GOAT */
+    .tier-row:nth-child(2) .tier-label { background-color: #e67e22; } /* 顶级 */
+    .tier-row:nth-child(3) .tier-label { background-color: #f1c40f; } /* 一流 */
+    .tier-row:nth-child(4) .tier-label { background-color: #3498db; } /* 二流 */
+    .tier-row:nth-child(5) .tier-label { background-color: #95a5a6; } /* 三流 */
+    .tier-row:nth-child(6) .tier-label { background-color: #7f8c8d; } /* 路边一条 */
+
+    .tier-content {
+      padding: 12px;
+      min-height: 60px;
+      background: white;
+      border: 1px solid #eee;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .writer-card {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      user-select: none;
+      max-width: 100px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .writer-card:hover {
+      background: #e9ecef;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .writer-card.selected {
+      background: #d1ecf1;
+      border-color: #0c5460;
+      box-shadow: 0 0 0 2px #bee5eb;
+    }
+
+    .writers-pool {
+      background: white;
+      padding: 20px;
+      border-top: 2px solid #ddd;
+      margin-top: 30px;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .search-box {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+
+    #searchInput {
+      padding: 10px 15px;
+      width: 100%;
+      max-width: 400px;
+      font-size: 16px;
+      border: 2px solid #ccc;
+      border-radius: 30px;
+      outline: none;
+    }
+
+    #searchInput:focus {
+      border-color: #3498db;
+    }
+
+    .pool-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .instructions {
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      margin-top: 10px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 16px;
+      color: #666;
+      margin-top: -8px;
+      margin-bottom: 20px;
+      font-weight: normal;
+    }
+  </style>
+</head>
+<body>
+
+<h1>锐评知名作家</h1>
+<p class="subtitle">单击作家名再单击放置区域可将其放入表格或作家池中，搜索时请尽量简洁，例如“马尔克斯”请搜索“马尔”或“马尔克斯”，请勿搜索“加西亚·马尔克斯”</p>
+
+
+<table class="rating-table">
+  <tbody>
+    <tr class="tier-row">
+      <td class="tier-label">GOAT</td>
+      <td class="tier-content" data-tier="goat"></td>
+    </tr>
+    <tr class="tier-row">
+      <td class="tier-label">顶级</td>
+      <td class="tier-content" data-tier="top"></td>
+    </tr>
+    <tr class="tier-row">
+      <td class="tier-label">一流</td>
+      <td class="tier-content" data-tier="first"></td>
+    </tr>
+    <tr class="tier-row">
+      <td class="tier-label">二流</td>
+      <td class="tier-content" data-tier="second"></td>
+    </tr>
+    <tr class="tier-row">
+      <td class="tier-label">三流</td>
+      <td class="tier-content" data-tier="third"></td>
+    </tr>
+    <tr class="tier-row">
+      <td class="tier-label">路边一条</td>
+      <td class="tier-content" data-tier="trash"></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="writers-pool">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="🔍 搜索作家..." autocomplete="off" />
+  </div>
+  <div class="pool-cards" id="writersCards"></div>
+  <p class="instructions">👉 点击作家选中，再点击档位或池子完成移动</p>
+</div>
+
+<script>
+const ALL_WRITERS = [
+  "托尔斯泰",
+  "陀思妥耶夫斯基",
+  "契诃夫",
+  "普希金",
+  "果戈里",
+  "屠格涅夫",
+  "莱蒙托夫",
+  "高尔基",
+  "肖洛霍夫",
+  "布尔加科夫",
+  "帕斯捷尔纳克",
+  "索尔仁尼琴",
+  "纳博科夫",
+  "马雅可夫斯基",
+  "叶赛宁",
+  "阿赫玛托娃",
+  "茨维塔耶娃",
+  "布宁",
+  "扎米亚京",
+  "法捷耶夫",
+  "西蒙诺夫",
+  "拉斯普京",
+  "舒克申",
+  "特瓦尔多夫斯基",
+  "奥斯特洛夫斯基",
+  "格林",
+  "左琴科",
+  "普拉东诺夫",
+  "巴别尔",
+  "什梅廖夫",
+  "莎士比亚",
+  "简·奥斯汀",
+  "乔治·奥威尔",
+  "弗吉尼亚·伍尔夫",
+  "托马斯·哈代",
+  "查尔斯·狄更斯",
+  "威廉·布莱克",
+  "拜伦",
+  "雪莱",
+  "济慈",
+  "D.H.劳伦斯",
+  "伊恩·麦克尤恩",
+  "萨尔曼·鲁西迪",
+  "T.S.艾略特",
+  "约翰·弥尔顿",
+  "丹尼尔·笛福",
+  "玛丽·雪莱",
+  "奥斯卡·王尔德",
+  "阿加莎·克里斯蒂",
+  "J.R.R.托尔金",
+  "C.S.刘易斯",
+  "格雷厄姆·格林",
+  "马丁·艾米斯",
+  "菲利普·拉金",
+  "塞缪尔·贝克特",
+  "约瑟夫·康拉德",
+  "E.M.福斯特",
+  "安东尼·伯吉斯",
+  "雨果",
+  "普鲁斯特",
+  "加缪",
+  "福楼拜",
+  "莫里哀",
+  "巴尔扎克",
+  "司汤达",
+  "大仲马",
+  "小仲马",
+  "左拉",
+  "波德莱尔",
+  "兰波",
+  "魏尔伦",
+  "马拉美",
+  "萨特",
+  "西蒙娜·德·波伏娃",
+  "圣埃克苏佩里",
+  "罗曼·罗兰",
+  "伏尔泰",
+  "卢梭",
+  "狄德罗",
+  "莫泊桑",
+  "乔治·桑",
+  "玛格丽特·杜拉斯",
+  "安德烈·纪德",
+  "雷蒙·格诺",
+  "米歇尔·图尼埃",
+  "帕特里克·莫迪亚诺",
+  "勒克莱齐奥",
+  "儒勒·凡尔纳",
+  "歌德",
+  "席勒",
+  "托马斯·曼",
+  "赫尔曼·黑塞",
+  "海因里希·海涅",
+  "贝托尔特·布莱希特",
+  "君特·格拉斯",
+  "海因里希·伯尔",
+  "里尔克",
+  "弗里德里希·荷尔德林",
+  "特奥多尔·冯塔纳",
+  "戈特霍尔德·莱辛",
+  "阿瑟·叔本华",
+  "弗朗茨·卡夫卡",
+  "克里斯塔·沃尔夫",
+  "斯特凡·茨威格",
+  "埃里希·玛丽亚·雷马克",
+  "约瑟夫·罗特",
+  "罗伯特·穆齐尔",
+  "阿尔弗雷德·德布林",
+  "英格博格·巴赫曼",
+  "彼得·汉德克",
+  "乌韦·约翰逊",
+  "马丁·瓦尔泽",
+  "埃尔莎·拉斯克-许勒",
+  "格奥尔格·毕希纳",
+  "诺瓦利斯",
+  "保罗·策兰",
+  "丹尼尔·凯尔曼",
+  "但丁",
+  "薄伽丘",
+  "卡尔维诺",
+  "埃莱娜·费兰特",
+  "塞万提斯",
+  "洛尔迦",
+  "乌纳穆诺",
+  "哈维尔·马里亚斯",
+  "若泽·萨拉马戈",
+  "佩索阿",
+  "米兰·昆德拉",
+  "哈谢克",
+  "伊塔洛·斯维沃",
+  "莱奥帕尔迪",
+  "皮兰德娄",
+  "安徒生",
+  "易卜生",
+  "斯特林堡",
+  "塞尔玛·拉格洛夫",
+  "哈姆生",
+  "索德格朗",
+  "贡布罗维奇",
+  "显克维奇",
+  "米沃什",
+  "辛波斯卡",
+  "卡内蒂",
+  "尤内斯库",
+  "埃里蒂斯",
+  "卡赞扎基斯",
+  "海明威",
+  "福克纳",
+  "菲茨杰拉德",
+  "马克·吐温",
+  "爱伦·坡",
+  "惠特曼",
+  "艾米莉·狄金森",
+  "托妮·莫里森",
+  "索尔·贝娄",
+  "菲利普·罗斯",
+  "约翰·斯坦贝克",
+  "哈珀·李",
+  "库尔特·冯内古特",
+  "唐·德里罗",
+  "托马斯·品钦",
+  "雷蒙德·卡佛",
+  "弗兰纳里·奥康纳",
+  "尤多拉·韦尔蒂",
+  "辛克莱·刘易斯",
+  "欧·亨利",
+  "玛格丽特·阿特伍德",
+  "艾丽丝·门罗",
+  "迈克尔·翁达杰",
+  "露易丝·厄德里奇",
+  "科尔森·怀特黑德",
+  "乔伊斯·卡罗尔·欧茨",
+  "大卫·福斯特·华莱士",
+  "纳博科夫",
+  "伊丽莎白·毕肖普",
+  "朱诺特·迪亚斯",
+  "马尔克斯",
+  "博尔赫斯",
+  "巴尔加斯·略萨",
+  "聂鲁达",
+  "科塔萨尔",
+  "克拉丽丝·李斯佩克托",
+  "吉马朗埃斯·罗萨",
+  "巴列霍",
+  "萨瓦托",
+  "罗亚·巴斯托斯",
+  "伊莎贝尔·阿连德",
+  "加莱亚诺",
+  "若热·亚马多",
+  "曼努埃尔·普伊格",
+  "比奥伊·卡萨雷斯",
+  "西尔维娜·奥坎波",
+  "阿格达斯",
+  "多诺索",
+  "斯卡尔梅达",
+  "奥内蒂",
+  "基罗加",
+  "德鲁蒙德",
+  "莉迪亚·弗莱",
+  "波拉尼奥",
+  "阿尔瓦罗·穆蒂斯",
+  "里韦拉",
+  "里卡多·帕尔马",
+  "萨米恩托",
+  "马查多·德·阿西斯",
+  "阿图罗·乌斯拉尔·彼得里",
+  "钦努阿·阿契贝",
+  "沃莱·索因卡",
+  "纳丁·戈迪默",
+  "J.M.库切",
+  "本·奥克利",
+  "恩古吉·瓦·提安哥",
+  "马里亚玛·巴",
+  "阿西娅·杰巴尔",
+  "塔耶布·萨利赫",
+  "阿卜杜勒-拉扎克·古尔纳",
+  "米亚·科托",
+  "若泽·爱德华多·阿瓜卢萨",
+  "阿赫玛杜·库雷马",
+  "布阿莱姆·桑萨尔",
+  "奇玛曼达·恩戈兹·阿迪契",
+  "贝西·黑德",
+  "莎拉·拉迪波·马尼卡",
+  "伊冯娜·阿达菲",
+  "诺埃尔·如果埃",
+  "阿兰·马班库",
+  "帕特里克·怀特",
+  "大卫·马洛夫",
+  "蒂姆·温顿",
+  "彼得·凯里",
+  "理查德·弗拉纳根",
+  "亚历克西斯·赖特",
+  "凯瑟琳·曼斯菲尔德",
+  "维蒂·希瓦南达·苏鲁诗",
+  "埃莉诺·卡顿",
+  "帕特里夏·格雷斯",
+  "鲁迅",
+  "张爱玲",
+  "莫言",
+  "老舍",
+  "巴金",
+  "沈从文",
+  "钱钟书",
+  "茅盾",
+  "曹禺",
+  "郁达夫",
+  "徐志摩",
+  "戴望舒",
+  "朱自清",
+  "冰心",
+  "林语堂",
+  "梁实秋",
+  "萧红",
+  "余华",
+  "王小波",
+  "贾平凹",
+  "陈忠实",
+  "路遥",
+  "北岛",
+  "顾城",
+  "舒婷",
+  "阿城",
+  "苏童",
+  "格非",
+  "刘震云",
+  "迟子建",
+  "汪曾祺",
+  "废名",
+  "穆旦",
+  "艾青",
+  "卞之琳",
+  "何其芳",
+  "张恨水",
+  "金庸",
+  "白先勇",
+  "龙应台",
+  "李敖",
+  "三毛",
+  "琼瑶",
+  "杨绛",
+  "史铁生",
+  "韩少功",
+  "残雪",
+  "阎连科",
+  "毕飞宇",
+  "阿来",
+  "村上春树",
+  "川端康成",
+  "大江健三郎",
+  "夏目漱石",
+  "芥川龙之介",
+  "三岛由纪夫",
+  "谷崎润一郎",
+  "太宰治",
+  "泰戈尔",
+  "阿兰达蒂·洛伊",
+  "萨尔曼·拉什迪",
+  "维克拉姆·塞斯",
+  "普列姆昌德",
+  "奥尔罕·帕慕克",
+  "哈利勒·纪伯伦",
+  "阿多尼斯",
+  "高银",
+  "韩江",
+  "金爱烂",
+  "穆罕默德·哈尼夫",
+  "阿米尔·哈立德",
+  "何塞·黎萨尔",
+  "阮攸",
+  "普拉姆迪亚·阿南达·杜尔",
+  "阿摩司·奥兹",
+  "大卫·格罗斯曼",
+  "埃特加·凯雷特",
+  "尤努斯·埃姆雷",
+  "菲尔多西",
+  "宫泽贤治",
+  "夏洛蒂·勃朗特",
+  "艾米莉·勃朗特",
+  "安妮·勃朗特"
+
+];
+
+  let writerLocation = {};
+  ALL_WRITERS.forEach(name => writerLocation[name] = null);
+
+  let selectedWriter = null;
+  let selectedElement = null;
+
+  function createCard(name) {
+    const card = document.createElement('div');
+    card.className = 'writer-card';
+    card.textContent = name;
+    card.dataset.writer = name;
+    return card;
+  }
+
+  function updateUI(filter = '') {
+    document.querySelectorAll('.tier-content').forEach(el => el.innerHTML = '');
+    const poolContainer = document.getElementById('writersCards');
+    poolContainer.innerHTML = '';
+
+    // 渲染档位
+    for (const [writer, tier] of Object.entries(writerLocation)) {
+      if (tier !== null) {
+        const container = document.querySelector(`.tier-content[data-tier="${tier}"]`);
+        const card = createCard(writer);
+        card.addEventListener('click', (e) => {
+          e.stopPropagation(); // 防止触发档位 click
+          selectWriter(writer, card);
+        });
+        container.appendChild(card);
+      }
+    }
+
+    // 渲染池子
+    const poolWriters = Object.keys(writerLocation)
+      .filter(name => writerLocation[name] === null && 
+                      name.toLowerCase().includes(filter.toLowerCase()));
+    poolWriters.forEach(name => {
+      const card = createCard(name);
+      card.addEventListener('click', (e) => {
+        e.stopPropagation(); // 防止触发池子 click
+        selectWriter(name, card);
+      });
+      poolContainer.appendChild(card);
+    });
+  }
+
+  function selectWriter(writer, element) {
+    if (selectedElement) {
+      selectedElement.classList.remove('selected');
+    }
+    if (selectedWriter === writer) {
+      selectedWriter = null;
+      selectedElement = null;
+    } else {
+      selectedWriter = writer;
+      selectedElement = element;
+      element.classList.add('selected');
+    }
+  }
+
+  // 档位点击：放入（允许点在卡片上，但卡片 click 已 stopPropagation）
+  document.querySelectorAll('.tier-content').forEach(container => {
+    container.addEventListener('click', () => {
+      if (selectedWriter) {
+        const tier = container.dataset.tier;
+        writerLocation[selectedWriter] = tier;
+        updateUI(document.getElementById('searchInput').value);
+        selectedElement.classList.remove('selected');
+        selectedWriter = null;
+        selectedElement = null;
+      }
+    });
+  });
+
+  // 池子点击：回收（仅当点击空白时）
+  document.querySelector('.writers-pool').addEventListener('click', (e) => {
+    if (selectedWriter && !e.target.closest('.writer-card')) {
+      writerLocation[selectedWriter] = null;
+      updateUI(document.getElementById('searchInput').value);
+      selectedElement.classList.remove('selected');
+      selectedWriter = null;
+      selectedElement = null;
+    }
+  });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    updateUI(e.target.value);
+  });
+
+  updateUI();
+</script>
+
+</body>
+</html>
